@@ -25,8 +25,8 @@
 //   * PLACEMENT IS DEVICE PIXELS, and `0,0` with LEFT/TOP works too. This uses LEFT/TOP because it
 //     depends on no coordinate convention and therefore cannot be broken by a firmware that
 //     changes one.
-//   * strings are UTF-16 while `wchar_t` is 32-bit for this triple, so everything crossing the ABI
-//     is char16_t and cast once at the boundary.
+//   * strings are UTF-16 while `wchar_t` is 32-bit for this triple; orbsdk's sysroot declares the
+//     dialog's text as char16_t (orbsdk ORB-48), so the buffers are passed as they are.
 //   * `sceCommonDialogIsUsed()` reads 0 for a dialog that is plainly running. Not used.
 //
 // ------------------------------------------------------------------ and the claim that was wrong

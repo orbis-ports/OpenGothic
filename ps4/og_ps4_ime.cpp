@@ -92,7 +92,7 @@ int32_t rawInit() {
   p.filter              = nullptr;
   p.option              = 0;
   p.maxTextLength       = MaxText-1;
-  p.inputTextBuffer     = reinterpret_cast<wchar_t*>(g_text);
+  p.inputTextBuffer     = g_text;
   // 0,0 with LEFT/TOP: measured to work, and it is the only placement that depends on no
   // coordinate convention. 960,540 with CENTER also works and would break if the space ever
   // stopped being device pixels.
@@ -100,8 +100,8 @@ int32_t rawInit() {
   p.posy                = 0.f;
   p.horizontalAlignment = ORBIS_H_LEFT;
   p.verticalAlignment   = ORBIS_V_TOP;
-  p.placeholder         = reinterpret_cast<wchar_t*>(g_holder);
-  p.title               = reinterpret_cast<wchar_t*>(g_title);
+  p.placeholder         = g_holder;
+  p.title               = g_title;
   return sceImeDialogInit(&p,nullptr);
   }
 
