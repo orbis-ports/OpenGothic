@@ -2,10 +2,9 @@ cmake_minimum_required(VERSION 3.16)
 
 project(Gothic2Notr LANGUAGES C CXX)
 
-# ⚠ THE ONE CHECK THAT CANNOT LIVE IN THE TOOLCHAIN FILE. orbis-compat's headers only work when its
-# include directory is searched AHEAD of the SDK's - behind it they compile, do nothing and say
-# nothing, and the build succeeds against pthread types that are the wrong size. Proving that needs
-# a working compiler, which does not exist yet while a toolchain file is being read. Here it does.
+# ⚠ THE ONE CHECK THAT CANNOT LIVE IN THE TOOLCHAIN FILE: that the headers are orbsdk's sysroot and
+# nothing put another header tree ahead of it. Proving that needs a working compiler, which does not
+# exist yet while a toolchain file is being read. Here it does.
 if (PS4)
 	orbsdk_verify()
 endif ()
@@ -24,7 +23,7 @@ add_executable(${PROJECT_NAME})
 
 # ---------------------------------------------------------------- PS4 (Orbis) target
 #
-# Configured with -DCMAKE_TOOLCHAIN_FILE=<orbis-compat>/cmake/ps4-openorbis.cmake, which sets
+# Configured with -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake, which sets
 # PS4=TRUE and CMAKE_SYSTEM_NAME=Generic (so neither UNIX nor WIN32 is true below, and
 # none of the -rdynamic / -lpthread -ldl / windows branches fire).
 #
@@ -34,11 +33,11 @@ add_executable(${PROJECT_NAME})
 #   ps4/            THIS TITLE's: the game-data discovery, the silent sound backend, the on-screen
 #                   keyboard, the "connect a keyboard" notice and the C++20 shim. See
 #                   ps4/og_ps4_boot.h for the data-root rules.
-#   orbis-compat/   THE PLATFORM's: the SDK corrections, the Vulkan C ABI (vkloader) and the console
-#                   log channel (optional/, ps4-app). Shared with Mesa and the CTS.
+#   orbsdk          THE PLATFORM's: the sysroot and its corrections, the Vulkan C ABI (runtime/vkloader)
+#                   and the console log channel (runtime/ps4-app). Shared with Mesa and the CTS.
 #
-# ⚠ NOTHING PS4-SPECIFIC IS TAKEN FROM lib/Tempest ANY MORE. vkloader moved to the overlay on
-# 2026-08-20 and ps4-app with it; the engine only requires that a ps4-vkloader target exist by the
+# ⚠ NOTHING PS4-SPECIFIC IS TAKEN FROM lib/Tempest ANY MORE. vkloader and ps4-app are orbsdk's
+# (ORB-40, ORB-41); the engine only requires that a ps4-vkloader target exist by the
 # time Engine/ is configured, which the add_subdirectory below satisfies.
 if(PS4)
   set(OG_PS4_SRC "${CMAKE_CURRENT_SOURCE_DIR}/ps4")
@@ -52,7 +51,7 @@ if(PS4)
   endif()
 
   # ⚠ RADV IS THE ONLY BACKEND ON THIS BRANCH, and there is nothing here to select it with. The title
-  # runs on orbis-mesa through orbis-compat's vkloader, with ACO compiling the SPIR-V at run time and
+  # runs on orbis-mesa through orbsdk's vkloader, with ACO compiling the SPIR-V at run time and
   # NO SHADER BAKE - which is why the GNM bake apparatus is absent rather than switched off.
   #
   # Two forces stood here until 2026-08-20 and neither did anything: TEMPEST_BUILD_GNM has no reader
@@ -64,15 +63,6 @@ if(PS4)
   # <concepts>, so the C++20 shim the SDK's libc++ 11 needed is gone (orbsdk ORB-1). -Wno-error stays
   # for now: the ~190 warnings libc++ 11's math headers produced are expected to be gone with it,
   # but that is a separate, measured change, not one to make blind.
-  # OG_PS4_STAT_INTERPOSER OFF when the overlay's stat interposer is not in the link — orbsdk's
-  # narrow ABI, where the headers match the kernel and fstat is libkernel's own. The boot probe
-  # then reads the kernel's bytes with plain fstat instead of the interposer's helpers.
-  option(OG_PS4_STAT_INTERPOSER "The overlay's stat interposer is linked" ON)
-  if(OG_PS4_STAT_INTERPOSER)
-    add_compile_definitions(OG_PS4_STAT_INTERPOSER=1)
-  else()
-    add_compile_definitions(OG_PS4_STAT_INTERPOSER=0)
-  endif()
   set(OG_PS4_CXXFLAGS -Wno-error "-Wno-#warnings")
   # Twice, and it is not redundant: a target's COMPILE_OPTIONS is seeded from the
   # directory property WHEN THE TARGET IS CREATED, and add_executable() above already
@@ -98,19 +88,17 @@ if(PS4)
   # source. Turning mmap off would have cost 2.51 GiB of resident VDF to work
   # around a bug that was never in mmap.
 
-  # ps4-app: the klog/file tee and the termination policy. It is opt-in - optional/ is deliberately
-  # not part of liborbis-compat.a - and this is where a title opts in. It logs to
+  # ps4-app: the klog/file tee and the termination policy. It is opt-in - it is deliberately not
+  # part of orbsdk's link line - and this is where a title opts in. It logs to
   # /data/orbis-<app>.log on the console since 2026-09-20 (it was a UDP datagram to the dev host
   # before that, and linking it obliged -lSceNet; it no longer does).
   add_subdirectory("${ORBSDK_ROOT}/runtime/ps4-app" ps4-common)
   target_link_libraries(${PROJECT_NAME} ps4-app)
   target_link_libraries(${PROJECT_NAME} ps4-vkloader)
   target_include_directories(${PROJECT_NAME} PRIVATE "${OG_PS4_SRC}")
-  # ⚠ stat/mmap/mem/paths MOVED to orbis-compat. They correct this SDK rather than this title, and
-  # Mesa and the CTS need the same corrections; they were tied here only by calling Tempest's
-  # ps4_log, which is now registered into the overlay's own hook by ps4_app_init. The linker rule
-  # that kept them sources - an archive member nobody references is never pulled in - is answered
-  # there by --whole-archive, which the toolchain file passes for liborbis-compat.a.
+  # ⚠ stat/mmap/mem/paths are orbsdk's (runtime/libc-fixes). They correct the SDK rather than this
+  # title, and Mesa and the CTS need the same corrections; ps4_app_init registers the log they write
+  # to. Nothing references an interposer, so orbsdk's toolchain links them --whole-archive.
   target_sources(${PROJECT_NAME} PRIVATE
     "${OG_PS4_SRC}/og_ps4_boot.cpp"
     # The system on-screen keyboard, for naming a savegame. An ordinary TU, with no strong-symbol

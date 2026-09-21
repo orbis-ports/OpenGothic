@@ -7,10 +7,10 @@
 #include <Tempest/VulkanApi>
 
 #if defined(__PS4__)
-// orbis-compat carries the crash handlers now - it is what supplies backtrace(3) for them to grow
+// orbsdk's liborbis carries the crash handlers now - it is what supplies backtrace(3) for them to grow
 // into, and neither they nor the ctype probe were ever about Gothic. See <orbis_boot.h>.
 #include <orbis_boot.h>
-// This console has no Vulkan loader; orbis-mesa's RADV is linked in through orbis-compat's
+// This console has no Vulkan loader; orbis-mesa's RADV is linked in through orbsdk's
 // vkloader, which supplies the C ABI in its place. ACO compiles the SPIR-V at run time, so
 // there is no shader bake on this path.
 #include <vector>
@@ -106,7 +106,7 @@ int main(int argc,const char** argv) {
   // observable off the console; anything before it is not.
   ps4_app_init("opengothic",PS4_APP_STAMP);
   // ⚠ BEFORE THE FIRST FILE IS OPENED, AND KEEPING THE NAME THIS TITLE ALREADY WROTE ITS SAVES
-  // UNDER. orbis-compat anchors every relative path - this process has no working directory at all,
+  // UNDER. orbsdk anchors every relative path - this process has no working directory at all,
   // getcwd is ENOSYS - and until 2026-08-28 the root was the literal `/data/OpenGothic/` compiled
   // into the overlay, which meant three other titles linking it wrote into this game's directory.
   // The overlay now derives the root from the title id unless the application names one. Naming it
@@ -137,14 +137,14 @@ int main(int argc,const char** argv) {
   // A knob this title sets with setenv() reaches only THIS image: the SDK's libc.a is a real static musl and every
   // .prx links its own `environ` - measured 2026-08-23 in the RetroArch port, ORBIS_NCPU=1 applied to the eboot and
   // never reached the core. So anything that has to be read inside a loadable module is read from the FILE, by
-  // orbis-compat's orbis_env_get, and that reader cannot keep a list of every title's file name - a program it has
+  // orbsdk's orbis_env_get, and that reader cannot keep a list of every title's file name - a program it has
   // never heard of would open three paths belonging to other products and find nothing. One well-known path is the
   // whole mechanism, and /data/orbis-env.txt is it.
   //
   // The old name stays until packages that predate this change are out of people's hands: it sits on /data, no
   // reinstall touches it, and dropping the read would turn an operator's existing knob into a silent no-op. It is
   // read SECOND on purpose, so a file naming this title still overrides the shared one - the same order
-  // orbis-compat's orbis_env.cpp and RetroArch's platform_orbis.c use, because a title and a module disagreeing
+  // orbsdk's orbis_env.cpp and RetroArch's platform_orbis.c use, because a title and a module disagreeing
   // about what the operator asked for costs a console run to notice.
   {
     // Returns the number of lines applied, or -1 when the file is not there - the absence is logged by the
@@ -363,7 +363,7 @@ int main(int argc,const char** argv) {
   PS4_STAGE("exec returned");
 #if defined(__PS4__)
   // Returning from main() on a retail console tears the process down outside the
-  // system's expected path and pops CE-34878-0 (orbis-compat's include/ps4_app.h). This returns
+  // system's expected path and pops CE-34878-0 (orbsdk's ps4_app.h). This returns
   // only when the host left `autoexit=1` in /app0/ps4-run.cfg, which no .pkg does.
   ps4_idle_forever("exec returned");
 #endif

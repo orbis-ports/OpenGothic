@@ -9,7 +9,7 @@
 # own `environ`. Measured 2026-08-23 - ORBIS_NCPU=1 written into /data/retroarch-env.txt was applied
 # to the frontend and never reached the core, which still started 5 recompiler workers, and the run
 # read as a clean measurement. Anything inside a loadable module therefore reads the FILE itself,
-# through orbis-compat's orbis_env_get, and that reader cannot know which product loaded it - so it
+# through orbsdk's orbis_env_get, and that reader cannot know which product loaded it - so it
 # reads one well-known path. That path is /data/orbis-env.txt.
 #
 # ⚠ A NORMAL RUN NEEDS NO FILE AT ALL. The driver ships the configuration it was tested in: 3D images

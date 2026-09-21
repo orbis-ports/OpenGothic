@@ -40,7 +40,7 @@
 //
 // Optional, plain text, `key=value` per line, `#` comments. Deliberately a SECOND file
 // beside /app0/ps4-run.cfg rather than more keys in it: ps4-run.cfg is the LAUNCHER's
-// (orbis-compat's include/ps4_app.h) and describes how a RUN behaves; this one describes
+// (orbsdk's ps4_app.h) and describes how a RUN behaves; this one describes
 // what the TITLE is pointed at. Neither ships in a .pkg.
 //
 // ⚠ NOTHING WRITES ps4-run.cfg ANY MORE. It was a test harness, for the emulator leg
@@ -139,7 +139,7 @@ void probeDataInventory(const std::string& root);
 
 // Case folding, i.e. whether ZenKit's case-insensitive VFS lookup can work at all.
 // See the implementation for why this one question earns a probe of its own.
-// probeCtype() MOVED to orbis-compat: orbis::probeCtype(), <orbis_boot.h>
+// probeCtype() MOVED to orbsdk's liborbis: orbis::probeCtype(), <orbis_boot.h>
 
 // probeLargestArchiveMap() REMOVED. It mapped the biggest archive whole and touched three bytes,
 // and it proved its point before becoming a hazard: 37 s on the console and 689 MiB of I/O on every
@@ -190,6 +190,6 @@ void probeSavePaths(const std::string& root);
 // but only for a process that got as far as making it.
 //
 // Call AFTER CrashLog::setup(), which is what they are overriding.
-// installCrashHandlers() MOVED to orbis-compat: orbis::installCrashHandlers(), <orbis_boot.h>
+// installCrashHandlers() MOVED to orbsdk's liborbis: orbis::installCrashHandlers(), <orbis_boot.h>
 
 }

@@ -667,7 +667,7 @@ struct OrbisMixer {
         ++prod;
       }
     // ⚠ ps4_log_frame AND NOT ps4_log, AND THE LOCK IS WHY. mixBlock() holds `sync` across this call,
-    // and ps4_log writes klog, which orbis-compat measured at 8-15 ms a line on this console. The
+    // and ps4_log writes klog, which the platform measured at 8-15 ms a line on this console. The
     // block period is 5.33 ms - so one census line used to stall the mixer past a whole block while
     // holding the mutex, which is an underrun in the audio AND the render thread blocked in
     // setListenerPosition/add/remove for the same window, every two seconds. ps4_log_frame is UDP

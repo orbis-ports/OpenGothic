@@ -129,7 +129,7 @@ uint8_t Workers::maxThreads() {
    * carry a latent race, this is the change that wakes it. That is a reason to watch for new
    * misbehaviour, not a reason to stay serial on six cores. */
   /* ⚠ AND NOTHING HERE ASKS FOR A STACK SIZE, deliberately. This block used to rewrite the pool
-   * onto pthread_create purely to request 1 MB, because std::thread cannot. orbis-compat's
+   * onto pthread_create purely to request 1 MB, because std::thread cannot. orbsdk's
    * pthread_create interposer raises anything below the MAIN THREAD's stack, which is 2048 KiB
    * here - so the 1 MB request was itself being raised, and a plain std::thread reaches the same
    * 2 MB by the same path. Confirmed on hardware: "16 created, 16 raised to 2048 KiB". */
