@@ -6,8 +6,8 @@ project(Gothic2Notr LANGUAGES C CXX)
 # include directory is searched AHEAD of the SDK's - behind it they compile, do nothing and say
 # nothing, and the build succeeds against pthread types that are the wrong size. Proving that needs
 # a working compiler, which does not exist yet while a toolchain file is being read. Here it does.
-if (PS4 AND COMMAND orbis_compat_verify)
-	orbis_compat_verify()
+if (PS4)
+	orbsdk_verify()
 endif ()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -42,27 +42,11 @@ add_executable(${PROJECT_NAME})
 # time Engine/ is configured, which the add_subdirectory below satisfies.
 if(PS4)
   set(OG_PS4_SRC "${CMAKE_CURRENT_SOURCE_DIR}/ps4")
-  # Set by orbis-compat's cmake/ps4-openorbis.cmake, which is the toolchain file; defaulted here too
-  # so that a configure naming a different toolchain fails on a path rather than on an empty string.
-  if(NOT ORBIS_COMPAT_DIR)
-    set(ORBIS_COMPAT_DIR "$ENV{HOME}/src-ps4/orbis-compat")
+  # orbsdk carries the loader shim and ps4-app (ORB-41); cmake/orbsdk.cmake sets ORBSDK_ROOT.
+  if(NOT ORBSDK_ROOT OR NOT EXISTS "${ORBSDK_ROOT}/runtime/vkloader/CMakeLists.txt")
+    message(FATAL_ERROR "PS4 build on this branch needs -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake")
   endif()
-  # ⚠ THE LOADER MOVED OUT OF THE OVERLAY ON 2026-09-18, to orbis-ports/orbis-porting-kit. The kit
-  # is where the CMake, the loader shim and the examples live; the overlay is include/ and the
-  # archive. ORBIS_KIT_DIR is exported by the kit's setup-orbis action and by an SDK bundle's env.sh;
-  # the fallback is the old location, so this still builds against a bundle cut before that day.
-  if(NOT ORBIS_KIT_DIR AND DEFINED ENV{ORBIS_KIT_DIR})
-    set(ORBIS_KIT_DIR "$ENV{ORBIS_KIT_DIR}")
-  endif()
-  if(ORBIS_KIT_DIR AND EXISTS "${ORBIS_KIT_DIR}/vkloader/CMakeLists.txt")
-    set(OG_VKLOADER_DIR "${ORBIS_KIT_DIR}/vkloader")
-  elseif(EXISTS "${ORBIS_COMPAT_DIR}/vkloader/CMakeLists.txt")
-    set(OG_VKLOADER_DIR "${ORBIS_COMPAT_DIR}/vkloader")
-  else()
-    message(FATAL_ERROR
-      "PS4 build needs the Vulkan loader shim. Looked at ORBIS_KIT_DIR='${ORBIS_KIT_DIR}' and "
-      "ORBIS_COMPAT_DIR='${ORBIS_COMPAT_DIR}'. Set -DORBIS_KIT_DIR=<orbis-porting-kit>.")
-  endif()
+  set(OG_VKLOADER_DIR "${ORBSDK_ROOT}/runtime/vkloader")
   if(NOT EXISTS "${OG_PS4_SRC}/og_ps4_boot.h")
     message(FATAL_ERROR "PS4 build needs this title's ps4/ sources at ${OG_PS4_SRC}")
   endif()
@@ -118,7 +102,6 @@ if(PS4)
   # not part of liborbis-compat.a - and this is where a title opts in. It logs to
   # /data/orbis-<app>.log on the console since 2026-09-20 (it was a UDP datagram to the dev host
   # before that, and linking it obliged -lSceNet; it no longer does).
-  # orbsdk carries ps4-app itself (ORB-40); cmake/orbsdk.cmake sets ORBSDK_ROOT.
   add_subdirectory("${ORBSDK_ROOT}/runtime/ps4-app" ps4-common)
   target_link_libraries(${PROJECT_NAME} ps4-app)
   target_link_libraries(${PROJECT_NAME} ps4-vkloader)
