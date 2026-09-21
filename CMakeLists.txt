@@ -118,7 +118,8 @@ if(PS4)
   # not part of liborbis-compat.a - and this is where a title opts in. It logs to
   # /data/orbis-<app>.log on the console since 2026-09-20 (it was a UDP datagram to the dev host
   # before that, and linking it obliged -lSceNet; it no longer does).
-  add_subdirectory("${ORBIS_COMPAT_DIR}/optional" ps4-common)
+  # orbsdk carries ps4-app itself (ORB-40); cmake/orbsdk.cmake sets ORBSDK_ROOT.
+  add_subdirectory("${ORBSDK_ROOT}/runtime/ps4-app" ps4-common)
   target_link_libraries(${PROJECT_NAME} ps4-app)
   target_link_libraries(${PROJECT_NAME} ps4-vkloader)
   target_include_directories(${PROJECT_NAME} PRIVATE "${OG_PS4_SRC}")
