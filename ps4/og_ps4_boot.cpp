@@ -1,7 +1,6 @@
 #include "og_ps4_boot.h"
 
 #include <orbis_boot.h>
-#include <orbis_mem.h>
 #include <orbis_stat.h>
 
 #include "ps4_app.h"
@@ -630,21 +629,16 @@ void probeDataInventory(const std::string& root) {
   ps4_log("boot: ---------------------------------------------------------------");
   }
 
-// ------------------------------------------------------------------ ctype probe, crash handlers
+// ------------------------------------------------------------------ crash handlers
 //
-// MOVED to the platform (now orbsdk's liborbis) on 2026-08-19: orbis::probeCtype() and orbis::installCrashHandlers().
-// Neither was about Gothic - one asks whether this musl folds case, the other keeps a dying title
-// from dying quietly - and the overlay is what supplies backtrace(3) for the second one to grow
-// into. See <orbis_boot.h>; the fatal channel and the after-a-crash policy are registered by
-// Tempest's ps4_app_init through orbis_set_log_fatal / orbis_set_fatal_action.
+// MOVED to the platform (now orbsdk's liborbis) on 2026-08-19: orbis::installCrashHandlers(), which
+// keeps a dying title from dying quietly. See <orbis_boot.h>; the fatal channel and the
+// after-a-crash policy are registered by Tempest's ps4_app_init through orbis_set_log_fatal /
+// orbis_set_fatal_action.
 
 // ------------------------------------------------------------------ boot
 
 Boot boot() {
-  // Before the first line of work, because every later census is read against it and a
-  // baseline taken after the archives are open measures the wrong thing.
-  orbis::memCensusBaseline();
-
   Boot out;
   const Cfg cfg = readCfg();
   out.teeLog = cfg.teeLog;
@@ -740,7 +734,6 @@ Boot boot() {
     ps4_log("boot: probes=1 - running the full probe suite (adds ~1 s to this launch)");
     probeDirent(accepted);
     probeDataInventory(accepted);
-    orbis::probeCtype();
     probeSavePaths(accepted);
     }
 

@@ -137,10 +137,6 @@ void probeVdfRead(const std::string& root);
 // is expensive to diagnose from a black screen and trivial to diagnose from a file list.
 void probeDataInventory(const std::string& root);
 
-// Case folding, i.e. whether ZenKit's case-insensitive VFS lookup can work at all.
-// See the implementation for why this one question earns a probe of its own.
-// probeCtype() MOVED to orbsdk's liborbis: orbis::probeCtype(), <orbis_boot.h>
-
 // probeLargestArchiveMap() REMOVED. It mapped the biggest archive whole and touched three bytes,
 // and it proved its point before becoming a hazard: 37 s on the console and 689 MiB of I/O on every
 // boot, which is the measurement that established PS4 mmap POPULATES EAGERLY. Its call site had been
