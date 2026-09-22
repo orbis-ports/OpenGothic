@@ -24,7 +24,7 @@ add_executable(${PROJECT_NAME})
 # ---------------------------------------------------------------- PS4 (Orbis) target
 #
 # Configured with -DCMAKE_TOOLCHAIN_FILE=<orbsdk>/cmake/orbsdk.cmake, which sets
-# PS4=TRUE and CMAKE_SYSTEM_NAME=Generic (so neither UNIX nor WIN32 is true below, and
+# PS4=TRUE and CMAKE_SYSTEM_NAME=Orbis, Generic underneath (so neither UNIX nor WIN32 is true below, and
 # none of the -rdynamic / -lpthread -ldl / windows branches fire).
 #
 # Everything PS4-specific that is not in this file lives in one of two places, and neither is the
@@ -327,11 +327,11 @@ endif()
 # installation on the console's storage at run time (ps4/og_ps4_boot.h).
 if(PS4)
   set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".elf")
-  ps4_create_eboot(${PROJECT_NAME})
+  orbis_create_eboot(${PROJECT_NAME})
   # Overridable so a build on a different runtime can be installed beside the known-good one.
   set(OG_PS4_TITLE_ID "TMPS10021" CACHE STRING "PS4 title id for the package")
   set(OG_PS4_TITLE "OpenGothic" CACHE STRING "Title shown on the home screen")
-  ps4_create_pkg(${PROJECT_NAME}
+  orbis_create_pkg(${PROJECT_NAME}
     TITLE_ID      ${OG_PS4_TITLE_ID}
     TITLE         "${OG_PS4_TITLE}"
     # 16 chars, which is the cap: make-pkg.sh does `${CONTENT_LABEL:0:16}` with no warning. This
