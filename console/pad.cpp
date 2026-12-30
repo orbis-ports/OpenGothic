@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 
 // Cross and circle are the mouse buttons, because the game takes those for "yes" and "back" on every screen.
 // Strafing is A and D, which are left and right in the menus too.
@@ -42,6 +43,8 @@ struct Button {
   int                      withL2;
   };
 
+constexpr int OpenKeyboard = SDL_NUM_SCANCODES;
+
 const Button buttons[] = {
   {SDL_CONTROLLER_BUTTON_A,             SDL_BUTTON_LEFT,       SDL_SCANCODE_1},
   {SDL_CONTROLLER_BUTTON_B,             SDL_BUTTON_RIGHT,      SDL_SCANCODE_2},
@@ -52,7 +55,7 @@ const Button buttons[] = {
   {SDL_CONTROLLER_BUTTON_LEFTSTICK,     SDL_SCANCODE_X,        SDL_SCANCODE_X},
   {SDL_CONTROLLER_BUTTON_RIGHTSTICK,    SDL_SCANCODE_F,        SDL_SCANCODE_R},
   {SDL_CONTROLLER_BUTTON_START,         SDL_SCANCODE_ESCAPE,   SDL_SCANCODE_ESCAPE},
-  {SDL_CONTROLLER_BUTTON_TOUCHPAD,      SDL_SCANCODE_TAB,      SDL_SCANCODE_TAB},
+  {SDL_CONTROLLER_BUTTON_TOUCHPAD,      SDL_SCANCODE_TAB,      OpenKeyboard},
   {SDL_CONTROLLER_BUTTON_DPAD_UP,       SDL_SCANCODE_UP,       SDL_SCANCODE_M},
   {SDL_CONTROLLER_BUTTON_DPAD_DOWN,     SDL_SCANCODE_DOWN,     SDL_SCANCODE_H},
   {SDL_CONTROLLER_BUTTON_DPAD_LEFT,     SDL_SCANCODE_LEFT,     SDL_SCANCODE_B},
@@ -66,6 +69,7 @@ constexpr uint32_t RepeatAfter  = 400;
 constexpr uint32_t RepeatEvery  = 120;
 constexpr uint32_t PollEvery    = 8;
 constexpr size_t   MaxInputs    = 32;
+constexpr int      NameLength   = 64;
 
 SDL_GameController* dev = nullptr;
 uint32_t            lastTime = 0;
@@ -108,6 +112,15 @@ void send(uint32_t window, int code, bool down, bool repeat = false) {
   SDL_PushEvent(&e);
   }
 
+// The game does not say when it waits for a text, so a button does. What is typed replaces the text that is there.
+void openKeyboard(uint32_t window) {
+  for(int i=0; i<NameLength; ++i) {
+    send(window,SDL_SCANCODE_BACKSPACE,true);
+    send(window,SDL_SCANCODE_BACKSPACE,false);
+    }
+  SDL_StartTextInput();
+  }
+
 }
 
 void Pad::start() {
@@ -129,7 +142,7 @@ Uint32 Pad::poll(Uint32, void*) {
   int want[MaxInputs] = {};
   SDL_FPoint look = {0,0};
   SDL_LockJoysticks();
-  if(dev!=nullptr) {
+  if(dev!=nullptr && !SDL_IsScreenKeyboardShown(window)) {
     size_t n = 0;
     const bool l2 = axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT)>StickPressed;
     for(auto& b:buttons) {
@@ -156,16 +169,27 @@ Uint32 Pad::poll(Uint32, void*) {
     }
   SDL_UnlockJoysticks();
 
+  // The buttons that close the on-screen keyboard are not for the game.
+  static bool wait = false;
+  const bool  any  = std::any_of(std::begin(want),std::end(want),[](int i) { return i!=0; });
+  wait = SDL_IsScreenKeyboardShown(window) || (wait && any);
+  if(wait)
+    std::fill(std::begin(want),std::end(want),0);
+
   for(size_t i=0; i<MaxInputs; ++i) {
     if(want[i]!=sent[i]) {
-      if(sent[i]!=0)
+      if(sent[i]==OpenKeyboard)
+        ; // nothing to release
+      else if(sent[i]!=0)
         send(id,sent[i],false);
-      if(want[i]!=0)
+      if(want[i]==OpenKeyboard)
+        openKeyboard(id);
+      else if(want[i]!=0)
         send(id,want[i],true);
       sent[i]     = want[i];
       repeatAt[i] = now+RepeatAfter;
       }
-    else if(sent[i]>=SDL_SCANCODE_A && int32_t(now-repeatAt[i])>=0) {
+    else if(sent[i]>=SDL_SCANCODE_A && sent[i]!=OpenKeyboard && int32_t(now-repeatAt[i])>=0) {
       send(id,sent[i],true,true);
       repeatAt[i] = now+RepeatEvery;
       }
