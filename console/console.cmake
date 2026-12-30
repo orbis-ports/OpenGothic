@@ -12,6 +12,20 @@ add_library(vulkan ALIAS ps4-vkloader)
 # The engine takes windows, input and the Vulkan surface from Tempest's Platforms/SDL2.
 set(TEMPEST_EXTERNAL_PLATFORM ON CACHE INTERNAL "")
 
+# OpenAL plays through SDL2 and looks for nothing else.
+set(ALSOFT_BACKEND_SDL2 ON CACHE INTERNAL "")
+set(ALSOFT_REQUIRE_SDL2 ON CACHE INTERNAL "")
+set(ALSOFT_BACKEND_WAVE OFF CACHE INTERNAL "")
+set(ALSOFT_BACKEND_OSS OFF CACHE INTERNAL "")
+set(ALSOFT_DLOPEN OFF CACHE INTERNAL "")
+
+# The PlayStation 4 reads a mapped file whole, so the archives are read on demand.
+set(ZK_ENABLE_LAZY_VFS ON CACHE INTERNAL "")
+set(ZK_BUILD_TESTS OFF CACHE INTERNAL "")
+
+set(OG_TITLE_ID "TMPS10025" CACHE STRING "Title id of the PlayStation 4 package")
+set(OG_TITLE "OpenGothic slim" CACHE STRING "Title of the PlayStation 4 package")
+
 # Windows, input and sound. Found here so that the engine's and OpenAL's directories and the final link all see it.
 set(SDL2_ORBIS_NO_GL_STACK ON)
 find_package(SDL2 CONFIG REQUIRED)
@@ -32,7 +46,7 @@ function(og_console_package)
   orbis_create_eboot(Gothic2Notr)
   if(PS4)
     orbis_create_pkg(Gothic2Notr TITLE_ID "${OG_TITLE_ID}" TITLE "${OG_TITLE}" CONTENT_LABEL TEMPESTOPENGOTHI
-      ICON "${OG_ICON}")
+      ICON "${OG_CONSOLE_DIR}/icon0.png")
   endif()
 endfunction()
 cmake_language(DEFER CALL og_console_package)
