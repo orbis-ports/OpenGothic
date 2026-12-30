@@ -7,6 +7,7 @@
 #include <zenkit/vobs/Zone.hh>
 #include <zenkit/vobs/Sound.hh>
 
+#include <future>
 #include <mutex>
 
 #include "gamemusic.h"
@@ -27,7 +28,7 @@ class WorldSound final {
     void    addZone       (const zenkit::VZoneMusic& vob);
     void    addSound      (const zenkit::VSound&     vob);
 
-    Sound   addDlgSound(std::string_view s, const Tempest::Vec3& pos, float range, uint64_t &timeLen);
+    void    addDlgSound(std::string_view s, const Tempest::Vec3& pos, float range);
 
     void    aiOutput(const Tempest::Vec3& pos, std::string_view outputname);
 
@@ -59,7 +60,15 @@ class WorldSound final {
 
     using PEffect = std::shared_ptr<Effect>;
 
+    // Dialogue is long: reading and decoding a line takes several frames.
+    struct DlgSound {
+      std::future<Tempest::Sound> snd;
+      Tempest::Vec3               pos;
+      float                       range = 0;
+      };
+
     void    tickSoundZone(Npc& player);
+    void    tickDlgSound();
     void    tickSlot(std::vector<PEffect>& eff);
     void    tickSlot(Effect& slot);
     void    initSlot(Effect& slot);
@@ -84,6 +93,7 @@ class WorldSound final {
     std::vector<PEffect>                    effect;
     std::vector<PEffect>                    effect3d; // snd_play3d
     std::vector<WSound>                     worldEff;
+    std::vector<DlgSound>                   dlgLoading;
 
     std::mutex                              sync;
 

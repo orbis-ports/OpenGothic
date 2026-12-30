@@ -710,20 +710,81 @@ DmSegment* Resources::implLoadMusicSegment(char const* name) {
   return sgt;
   }
 
-Tempest::Sound Resources::implLoadSoundBuffer(std::string_view name) {
-  if(name.empty())
-    return Tempest::Sound();
-
-  if(!getFileData(name,fBuff))
-    return Tempest::Sound();
+static Tempest::Sound decodeSound(std::string_view name, const std::vector<uint8_t>& data) {
   try {
-    Tempest::MemReader rd(fBuff.data(),fBuff.size());
+    Tempest::MemReader rd(data.data(),data.size());
     return Tempest::Sound(rd);
     }
   catch(...) {
     auto cname = std::string (name);
     Log::e("unable to load sound \"",cname,"\"");
     return Tempest::Sound();
+    }
+  }
+
+Tempest::Sound Resources::implLoadSoundBuffer(std::string_view name) {
+  if(name.empty() || !getFileData(name,fBuff))
+    return Tempest::Sound();
+  return decodeSound(name,fBuff);
+  }
+
+Tempest::Sound Resources::loadSoundBufferMt(std::string_view name) {
+  std::vector<uint8_t> data;
+  if(name.empty() || !getFileData(name,data))
+    return Tempest::Sound();
+  return decodeSound(name,data);
+  }
+
+uint64_t Resources::soundTimeLength(std::string_view name) {
+  const auto* entry = Resources::vdfsIndex().find(name);
+  if(entry==nullptr)
+    return 0;
+
+  auto       rd = entry->open_read();
+  const auto id = [&rd](const char* expect) {
+    char v[4] = {};
+    return rd->read(v,4)==4 && std::memcmp(v,expect,4)==0;
+    };
+
+  const bool riff = id("RIFF");
+  (void)rd->read_uint();
+  if(!riff || !id("WAVE"))
+    return loadSoundBufferMt(name).timeLength();
+
+  uint32_t channels=0, rate=0, blockAlign=0, bits=0;
+  while(true) {
+    char chunk[4] = {};
+    if(rd->read(chunk,4)!=4)
+      return 0;
+    const uint32_t size = rd->read_uint();
+    if(std::memcmp(chunk,"data",4)==0) {
+      if(channels==0 || rate==0 || blockAlign==0)
+        return 0;
+      uint64_t samples = 0;
+      if(bits==4) {
+        // ADPCM: every block starts with one plain sample per channel. Has to match Tempest::Sound.
+        if(blockAlign<channels*4)
+          return 0;
+        samples = uint64_t(size/blockAlign)*((blockAlign-channels*4)*(channels^3)+1)*channels;
+        } else {
+        if(bits<8)
+          return 0;
+        samples = size/(channels*(bits/8));
+        }
+      return samples*1000/rate;
+      }
+
+    uint32_t used = 0;
+    if(std::memcmp(chunk,"fmt ",4)==0 && size>=16) {
+      (void)rd->read_ushort(); // format
+      channels   = rd->read_ushort();
+      rate       = rd->read_uint();
+      (void)rd->read_uint();   // bytes per second
+      blockAlign = rd->read_ushort();
+      bits       = rd->read_ushort();
+      used       = 16;
+      }
+    rd->seek(ssize_t(size-used+size%2), zenkit::Whence::CUR);
     }
   }
 

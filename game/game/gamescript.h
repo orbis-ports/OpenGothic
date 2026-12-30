@@ -4,6 +4,7 @@
 #include <zenkit/addon/daedalus.hh>
 #include <zenkit/CutsceneLibrary.hh>
 
+#include <future>
 #include <memory>
 #include <set>
 #include <random>
@@ -158,6 +159,9 @@ class GameScript final {
     std::string_view messageFromSvm(std::string_view id,int voice) const;
     std::string_view messageByName (std::string_view id) const;
     uint32_t         messageTime   (std::string_view id) const;
+    // The length of a message is in its sound file, and reading that can take several frames.
+    // Returns false while another thread does it.
+    bool             prepareMessage(std::string_view id);
 
     void     printNothingToGet();
     float    tradeValueMultiplier() const { return tradeValMult; }
@@ -223,6 +227,7 @@ class GameScript final {
 
     bool aiOutput   (Npc &from, std::string_view name, bool overlay);
     bool aiOutputSvm(Npc &from, std::string_view name, bool overlay);
+    uint32_t messageTime(std::string_view id, uint64_t soundLength) const;
 
     bool searchScheme(std::string_view sc, std::string_view listName);
 
@@ -482,6 +487,7 @@ class GameScript final {
     float                                                       viewTimePerChar = 0.5;
     int32_t                                                     damCriticalMultiplier = 2;
     mutable std::unordered_map<std::string,uint32_t>            msgTimings;
+    std::unordered_map<std::string,std::future<uint64_t>>       msgLoading;
     size_t                                                      gilTblSize=0;
     size_t                                                      gilCount=0;
     std::vector<int32_t>                                        gilAttitudes;

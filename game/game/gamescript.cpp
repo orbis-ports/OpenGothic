@@ -1282,9 +1282,8 @@ std::string_view GameScript::spellCastAnim(Npc&, Item &it) {
 
 bool GameScript::aiOutput(Npc &npc, std::string_view outputname, bool overlay) {
   string_frm name(outputname,".WAV");
-  uint64_t   dt = 0;
 
-  world().addDlgSound(name, npc.mapHeadBone(), WorldSound::talkRange, dt);
+  world().addDlgSound(name, npc.mapHeadBone(), WorldSound::talkRange);
   npc.setAiOutputBarrier(messageTime(outputname),overlay);
 
   return true;
@@ -1337,19 +1336,35 @@ uint32_t GameScript::messageTime(std::string_view id) const {
   tmp.assign(id);
 
   uint32_t& time = msgTimings[tmp];
-  if(time>0)
-    return time;
-
-  string_frm name(id,".WAV");
-  auto s = Resources::loadSoundBuffer(name);
-  if(s.timeLength()>0) {
-    time = uint32_t(s.timeLength());
-    } else {
-    auto txt = messageByName(id);
-    time = uint32_t(float(txt.length())*viewTimePerChar);
-    time = std::min(time, 16000u);
-    }
+  if(time==0)
+    time = messageTime(id,Resources::soundTimeLength(string_frm(id,".WAV")));
   return time;
+  }
+
+uint32_t GameScript::messageTime(std::string_view id, uint64_t soundLength) const {
+  if(soundLength>0)
+    return uint32_t(soundLength);
+  auto txt  = messageByName(id);
+  auto time = uint32_t(float(txt.length())*viewTimePerChar);
+  return std::min(time, 16000u);
+  }
+
+bool GameScript::prepareMessage(std::string_view id) {
+  std::string name(id);
+  if(id.empty() || msgTimings.find(name)!=msgTimings.end())
+    return true;
+
+  auto it = msgLoading.find(name);
+  if(it==msgLoading.end()) {
+    msgLoading[name] = std::async(std::launch::async, [file = name+".WAV"]() { return Resources::soundTimeLength(file); });
+    return false;
+    }
+  if(it->second.wait_for(std::chrono::seconds(0))!=std::future_status::ready)
+    return false;
+
+  msgTimings[name] = messageTime(id,it->second.get());
+  msgLoading.erase(it);
+  return true;
   }
 
 void GameScript::printNothingToGet() {

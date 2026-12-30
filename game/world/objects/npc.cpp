@@ -426,13 +426,15 @@ bool Npc::performOutput(const AiQueue::AiAction &act) {
     return false;
   if(aiOutputBarrier>owner.tickCount() && act.target==this && !isPlayer())
     return false;
+  auto svm = act.act==AI_Output ? std::string_view() : owner.script().messageFromSvm(act.s0,hnpc->voice);
+  if(aiPolicy!=NpcProcessPolicy::AiFar2 && !owner.script().prepareMessage(act.act==AI_Output ? act.s0 : svm))
+    return false;
   if(aiPolicy>=NpcProcessPolicy::AiFar)
     return true; // don't waste CPU on far-away svm-talks
   //if(act.act!=AI_OutputSvmOverlay && bodyStateMasked()!=BS_STAND)
   //  return false;
   if(act.act==AI_Output           && outputPipe->output   (*this,act.s0))
     return true;
-  auto svm = owner.script().messageFromSvm(act.s0,hnpc->voice);
   if(act.act==AI_OutputSvm        && outputPipe->outputSvm(*this,svm))
     return true;
   if(act.act==AI_OutputSvmOverlay && outputPipe->outputOv(*this,svm))

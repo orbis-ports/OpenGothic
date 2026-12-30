@@ -112,26 +112,40 @@ void WorldSound::addSound(const zenkit::VSound &vob) {
   worldEff.emplace_back(std::move(s));
   }
 
-Sound WorldSound::addDlgSound(std::string_view s, const Tempest::Vec3& pos, float range, uint64_t& timeLen) {
+void WorldSound::addDlgSound(std::string_view s, const Tempest::Vec3& pos, float range) {
   if(!isInListenerRange(pos,range))
-    return Sound();
-  auto snd = Resources::loadSoundBuffer(s);
-  if(snd.isEmpty())
-    return Sound();
+    return;
 
-  auto ret = implAddSound(game.loadSound(snd), pos, range);
-  if(ret.isEmpty())
-    return Sound();
+  DlgSound dlg;
+  dlg.snd   = std::async(std::launch::async, [name = std::string(s)]() { return Resources::loadSoundBufferMt(name); });
+  dlg.pos   = pos;
+  dlg.range = range;
 
+  std::lock_guard<std::mutex> guard(sync);
+  dlgLoading.emplace_back(std::move(dlg));
+  }
+
+void WorldSound::tickDlgSound() {
   //WA for https://github.com/Try/OpenGothic/issues/922
   static float fixupMultiplyer = 2.f;
 
-  std::lock_guard<std::mutex> guard(sync);
-  initSlot(*ret.val);
-  ret.setVolume(fixupMultiplyer);
-  timeLen = snd.timeLength();
-  effect.emplace_back(ret.val);
-  return ret;
+  for(size_t i=0; i<dlgLoading.size();) {
+    auto& dlg = dlgLoading[i];
+    if(dlg.snd.wait_for(std::chrono::seconds(0))!=std::future_status::ready) {
+      ++i;
+      continue;
+      }
+
+    auto snd = dlg.snd.get();
+    auto ret = snd.isEmpty() ? Sound() : implAddSound(game.loadSound(snd), dlg.pos, dlg.range);
+    if(!ret.isEmpty()) {
+      initSlot(*ret.val);
+      ret.setVolume(fixupMultiplyer);
+      effect.emplace_back(ret.val);
+      ret.play();
+      }
+    dlgLoading.erase(dlgLoading.begin()+std::ptrdiff_t(i));
+    }
   }
 
 Sound WorldSound::implAddSound(const SoundFx& eff, const Tempest::Vec3& pos, float rangeMax) {
@@ -204,6 +218,7 @@ void WorldSound::tick(Npc& player) {
       i.active = false;
     }
 
+  tickDlgSound();
   tickSlot(effect);
   tickSlot(effect3d);
   for(auto& i:freeSlot)

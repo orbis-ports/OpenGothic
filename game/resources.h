@@ -109,6 +109,10 @@ class Resources final {
     static const Skeleton*           loadSkeleton   (std::string_view name);
     static const Animation*          loadAnimation  (std::string_view name);
     static Tempest::Sound            loadSoundBuffer(std::string_view name);
+    // Reads only the archive, so any thread can call it and it does not block other loads.
+    static Tempest::Sound            loadSoundBufferMt(std::string_view name);
+    // In milliseconds. Reads only the header of a RIFF file.
+    static uint64_t                  soundTimeLength(std::string_view name);
 
     static Dx8::PatternList          loadDxMusic(std::string_view name);
     static DmSegment*                loadMusicSegment(char const* name);
