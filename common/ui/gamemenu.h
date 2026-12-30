@@ -110,6 +110,7 @@ class GameMenu : public Tempest::Widget {
     void                                  exec         (Item &item, int slideDx, KeyCodec::Action hint);
     void                                  execSingle   (Item &it,   int slideDx, KeyCodec::Action hint);
     void                                  execChgOption(Item &item, int slideDx);
+    std::string                           defaultSaveName() const;
     void                                  execSaveGame (const Item& item);
     bool                                  execLoadGame (const Item& item);
     void                                  execCommands (std::string str, bool isClick, KeyCodec::Action hint);

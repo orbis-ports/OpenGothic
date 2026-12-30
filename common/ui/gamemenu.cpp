@@ -898,6 +898,8 @@ void GameMenu::execSingle(Item &it, int slideDx, KeyCodec::Action hint) {
       ctrlInput = nullptr;
       if(!dlg.accepted)
         return;
+      if(dlg.text.empty())
+        dlg.text = defaultSaveName();
       }
     else if(hint==KeyCodec::K_Del) {
       keyCodec.clear(item->on_chg_set_option_section, item->on_chg_set_option);
@@ -1009,6 +1011,15 @@ void GameMenu::execChgOption(Item &item, int slideDx) {
       item.value = 0;
     Gothic::settingsSetI(sec, opt, item.value);
     }
+  }
+
+std::string GameMenu::defaultSaveName() const {
+  auto w = Gothic::inst().world();
+  if(w==nullptr)
+    return "";
+  auto name = w->name();
+  string_frm ret(name.substr(0,name.rfind('.'))," ",int(w->time().day()));
+  return ret.c_str();
   }
 
 void GameMenu::execSaveGame(const GameMenu::Item& item) {
